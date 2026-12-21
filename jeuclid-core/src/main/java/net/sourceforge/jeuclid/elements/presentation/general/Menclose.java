@@ -334,6 +334,339 @@ public final class Menclose extends AbstractElementWithDelegates implements
     }
 
     /**
+     * Base class for the notations drawn as lines along some of the edges of
+     * the enclosed content ("box", "left", "right", "top", "bottom",
+     * "madruwb"). Each edge drawn gets a little space between the content and
+     * its line.
+     *
+     */
+    private abstract static class AbstractEdgeNotation extends
+            Menclose.AbstractRowLikeNotation {
+
+        private static final long serialVersionUID = 1L;
+
+        private static final String GAP = "0.1em";
+
+        private final boolean left;
+
+        private final boolean top;
+
+        private final boolean right;
+
+        private final boolean bottom;
+
+        /**
+         * Default constructor. Sets MathML Namespace.
+         *
+         * @param qname
+         *            Qualified name.
+         * @param odoc
+         *            Owner Document.
+         * @param drawLeft
+         *            whether a line is drawn on the left
+         * @param drawTop
+         *            whether a line is drawn on the top
+         * @param drawRight
+         *            whether a line is drawn on the right
+         * @param drawBottom
+         *            whether a line is drawn on the bottom
+         */
+        protected AbstractEdgeNotation(final String qname,
+                final AbstractDocument odoc, final boolean drawLeft,
+                final boolean drawTop, final boolean drawRight,
+                final boolean drawBottom) {
+            super(qname, odoc);
+            this.left = drawLeft;
+            this.top = drawTop;
+            this.right = drawRight;
+            this.bottom = drawBottom;
+        }
+
+        private float edge(final LayoutContext now, final boolean drawn) {
+            if (!drawn) {
+                return 0.0f;
+            }
+            return AttributesHelper.convertSizeToPt(AbstractEdgeNotation.GAP,
+                    now, null) + GraphicsSupport.lineWidth(now);
+        }
+
+        /** {@inheritDoc} */
+        @Override
+        protected Dimension2D getBorderLeftTop(final LayoutContext now) {
+            return new Dimension2DImpl(this.edge(now, this.left), this.edge(
+                    now, this.top));
+        }
+
+        /** {@inheritDoc} */
+        @Override
+        protected Dimension2D getBorderRightBottom(final LayoutContext now) {
+            return new Dimension2DImpl(this.edge(now, this.right), this.edge(
+                    now, this.bottom));
+        }
+
+        /** {@inheritDoc} */
+        @Override
+        protected void enclHook(final LayoutInfo info, final LayoutStage stage,
+                final LayoutContext now) {
+            final List<GraphicsObject> graphicObjects = info
+                    .getGraphicObjects();
+            graphicObjects.clear();
+            final float lineWidth = GraphicsSupport.lineWidth(now);
+            final float half = lineWidth / 2.0f;
+            final float x0 = half;
+            final float x1 = info.getWidth(stage) - half;
+            final float y0 = -info.getAscentHeight(stage) + half;
+            final float y1 = info.getDescentHeight(stage) - half;
+            final Color color = (Color) now.getParameter(Parameter.MATHCOLOR);
+            if (this.left) {
+                graphicObjects.add(new LineObject(x0, y0, x0, y1, lineWidth,
+                        color));
+            }
+            if (this.top) {
+                graphicObjects.add(new LineObject(x0, y0, x1, y0, lineWidth,
+                        color));
+            }
+            if (this.right) {
+                graphicObjects.add(new LineObject(x1, y0, x1, y1, lineWidth,
+                        color));
+            }
+            if (this.bottom) {
+                graphicObjects.add(new LineObject(x0, y1, x1, y1, lineWidth,
+                        color));
+            }
+        }
+    }
+
+    /**
+     * A box around the content, to support the notation "box".
+     *
+     */
+    private static final class Box extends Menclose.AbstractEdgeNotation {
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * Default constructor. Sets MathML Namespace.
+         *
+         * @param qname
+         *            Qualified name.
+         * @param odoc
+         *            Owner Document.
+         */
+        public Box(final String qname, final AbstractDocument odoc) {
+            super(qname, odoc, true, true, true, true);
+        }
+
+        @Override
+        protected Node newNode() {
+            return new Box(this.nodeName, this.ownerDocument);
+        }
+    }
+
+    /**
+     * A line on the left of the content, to support the notation "left".
+     *
+     */
+    private static final class Left extends Menclose.AbstractEdgeNotation {
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * Default constructor. Sets MathML Namespace.
+         *
+         * @param qname
+         *            Qualified name.
+         * @param odoc
+         *            Owner Document.
+         */
+        public Left(final String qname, final AbstractDocument odoc) {
+            super(qname, odoc, true, false, false, false);
+        }
+
+        @Override
+        protected Node newNode() {
+            return new Left(this.nodeName, this.ownerDocument);
+        }
+    }
+
+    /**
+     * A line on the right of the content, to support the notation "right".
+     *
+     */
+    private static final class Right extends Menclose.AbstractEdgeNotation {
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * Default constructor. Sets MathML Namespace.
+         *
+         * @param qname
+         *            Qualified name.
+         * @param odoc
+         *            Owner Document.
+         */
+        public Right(final String qname, final AbstractDocument odoc) {
+            super(qname, odoc, false, false, true, false);
+        }
+
+        @Override
+        protected Node newNode() {
+            return new Right(this.nodeName, this.ownerDocument);
+        }
+    }
+
+    /**
+     * A line over the content, to support the notation "top".
+     *
+     */
+    private static final class Top extends Menclose.AbstractEdgeNotation {
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * Default constructor. Sets MathML Namespace.
+         *
+         * @param qname
+         *            Qualified name.
+         * @param odoc
+         *            Owner Document.
+         */
+        public Top(final String qname, final AbstractDocument odoc) {
+            super(qname, odoc, false, true, false, false);
+        }
+
+        @Override
+        protected Node newNode() {
+            return new Top(this.nodeName, this.ownerDocument);
+        }
+    }
+
+    /**
+     * A line under the content, to support the notation "bottom".
+     *
+     */
+    private static final class Bottom extends Menclose.AbstractEdgeNotation {
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * Default constructor. Sets MathML Namespace.
+         *
+         * @param qname
+         *            Qualified name.
+         * @param odoc
+         *            Owner Document.
+         */
+        public Bottom(final String qname, final AbstractDocument odoc) {
+            super(qname, odoc, false, false, false, true);
+        }
+
+        @Override
+        protected Node newNode() {
+            return new Bottom(this.nodeName, this.ownerDocument);
+        }
+    }
+
+    /**
+     * Lines on the right of and under the content (the Arabic factorial), to
+     * support the notation "madruwb".
+     *
+     */
+    private static final class Madruwb extends Menclose.AbstractEdgeNotation {
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * Default constructor. Sets MathML Namespace.
+         *
+         * @param qname
+         *            Qualified name.
+         * @param odoc
+         *            Owner Document.
+         */
+        public Madruwb(final String qname, final AbstractDocument odoc) {
+            super(qname, odoc, false, false, true, true);
+        }
+
+        @Override
+        protected Node newNode() {
+            return new Madruwb(this.nodeName, this.ownerDocument);
+        }
+    }
+
+    /**
+     * Horizontal Strike, through the middle of the content.
+     *
+     */
+    private static final class Horizontalstrike extends
+            Menclose.AbstractRowLikeNotation {
+
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * Default constructor. Sets MathML Namespace.
+         *
+         * @param qname
+         *            Qualified name.
+         * @param odoc
+         *            Owner Document.
+         */
+        public Horizontalstrike(final String qname, final AbstractDocument odoc) {
+            super(qname, odoc);
+        }
+
+        @Override
+        protected Node newNode() {
+            return new Horizontalstrike(this.nodeName, this.ownerDocument);
+        }
+
+        /** {@inheritDoc} */
+        @Override
+        protected void enclHook(final LayoutInfo info, final LayoutStage stage,
+                final LayoutContext now) {
+            final Color color = (Color) now.getParameter(Parameter.MATHCOLOR);
+            final float lineWidth = GraphicsSupport.lineWidth(now);
+            final float middle = (info.getDescentHeight(stage) - info
+                    .getAscentHeight(stage)) / 2.0f;
+            info.setGraphicsObject(new LineObject(0, middle, info
+                    .getWidth(stage), middle, lineWidth, color));
+        }
+    }
+
+    /**
+     * Vertical Strike, through the middle of the content.
+     *
+     */
+    private static final class Verticalstrike extends
+            Menclose.AbstractRowLikeNotation {
+
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * Default constructor. Sets MathML Namespace.
+         *
+         * @param qname
+         *            Qualified name.
+         * @param odoc
+         *            Owner Document.
+         */
+        public Verticalstrike(final String qname, final AbstractDocument odoc) {
+            super(qname, odoc);
+        }
+
+        @Override
+        protected Node newNode() {
+            return new Verticalstrike(this.nodeName, this.ownerDocument);
+        }
+
+        /** {@inheritDoc} */
+        @Override
+        protected void enclHook(final LayoutInfo info, final LayoutStage stage,
+                final LayoutContext now) {
+            final Color color = (Color) now.getParameter(Parameter.MATHCOLOR);
+            final float lineWidth = GraphicsSupport.lineWidth(now);
+            final float middle = info.getWidth(stage) / 2.0f;
+            info.setGraphicsObject(new LineObject(middle, -info
+                    .getAscentHeight(stage), middle, info
+                    .getDescentHeight(stage), lineWidth, color));
+        }
+    }
+
+    /**
      * Logger for this class
      */
     private static final Log LOGGER = LogFactory.getLog(Menclose.class);
@@ -464,6 +797,24 @@ public final class Menclose extends AbstractElementWithDelegates implements
                             String.class, AbstractDocument.class));
             Menclose.IMPL_CLASSES.put("actuarial", Menclose.Actuarial.class
                     .getConstructor(String.class, AbstractDocument.class));
+            Menclose.IMPL_CLASSES.put("box", Menclose.Box.class
+                    .getConstructor(String.class, AbstractDocument.class));
+            Menclose.IMPL_CLASSES.put("left", Menclose.Left.class
+                    .getConstructor(String.class, AbstractDocument.class));
+            Menclose.IMPL_CLASSES.put("right", Menclose.Right.class
+                    .getConstructor(String.class, AbstractDocument.class));
+            Menclose.IMPL_CLASSES.put("top", Menclose.Top.class
+                    .getConstructor(String.class, AbstractDocument.class));
+            Menclose.IMPL_CLASSES.put("bottom", Menclose.Bottom.class
+                    .getConstructor(String.class, AbstractDocument.class));
+            Menclose.IMPL_CLASSES.put("madruwb", Menclose.Madruwb.class
+                    .getConstructor(String.class, AbstractDocument.class));
+            Menclose.IMPL_CLASSES.put("horizontalstrike",
+                    Menclose.Horizontalstrike.class.getConstructor(
+                            String.class, AbstractDocument.class));
+            Menclose.IMPL_CLASSES.put("verticalstrike",
+                    Menclose.Verticalstrike.class.getConstructor(
+                            String.class, AbstractDocument.class));
         } catch (final NoSuchMethodException e) {
             Menclose.LOGGER.fatal(e);
         }
